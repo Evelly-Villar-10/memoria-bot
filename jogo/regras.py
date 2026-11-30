@@ -38,9 +38,15 @@ def criar_tabuleiro(pares=TOTAL_PARES):
     return cartas
 
 
-def novo_estado():
+def novo_estado(modo="bot"):
+    """
+    Estado inicial. As duas "vagas" do jogo se chamam sempre "jogador" e "bot".
+    No modo "pvp" a vaga "bot" é a segunda pessoa (quem joga é indicado em "vez").
+    """
     cartas = criar_tabuleiro()
     return {
+        "modo": modo,
+        "vez": "jogador",                # de quem é a vez agora
         "cartas": [c.codigo for c in cartas],
         "dono": [None] * len(cartas),    # None, "jogador" ou "bot" (par já formado)
         "viradas": [],                   # cartas viradas agora, na vez do jogador

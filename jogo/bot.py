@@ -121,10 +121,13 @@ def turno_bot(estado, dificuldade, esquecimento=None):
                     b = pos
                     break
 
-            # Se não conhece a parceira, escolhe outra carta livre.
+            # Se não conhece a parceira, prefere uma carta ainda desconhecida:
+            # virar uma carta que já conhece (e que não é a parceira) é jogada
+            # perdida, enquanto uma desconhecida pode formar par e dá informação.
             if b is None:
                 restantes = list(livres - {a})
-                b = random.choice(restantes)
+                novas = [pos for pos in restantes if str(pos) not in memoria]
+                b = random.choice(novas if novas else restantes)
 
             carta_b = _virar(estado, b, eventos)
 

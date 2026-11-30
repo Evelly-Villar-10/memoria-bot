@@ -5,28 +5,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14532d">
     <title>Jogo da Memória</title>
+    <link rel="manifest" href="{% static 'jogo/manifest.webmanifest' %}">
+    <link rel="icon" href="{% static 'jogo/icone.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'jogo/icone-192.png' %}">
     <link rel="stylesheet" href="{% static 'jogo/estilo.css' %}">
 </head>
 
 <body>
-    <main>
+    <a class="pular" href="#principal">Ir para o conteúdo</a>
+    <main id="principal">
         <h1>Jogo da Memória 🃏</h1>
-        <p class="subtitulo">Encontre os pares (mesmo valor e mesma cor) antes do bot!</p>
+        <p class="subtitulo">Encontre os pares (mesmo valor e mesma cor) antes do adversário!</p>
 
         <div id="painel-lobby">
-        <section id="menu">
-            <h2>Nova partida</h2>
+
+        <section aria-labelledby="titulo-jogador">
+            <h2 id="titulo-jogador">Quem está jogando?</h2>
+            {% if jogador %}
+            <p>🧑 Olá, <strong>{{ jogador.nome }}</strong>! Suas estatísticas e partidas ficam salvas no seu nome.</p>
+            <button type="button" class="botao secundario" id="botao-sair">Trocar de nome</button>
+            {% else %}
+            <form id="form-entrar" class="linha">
+                <label for="nome">Digite seu nome (sem senha):</label>
+                <input id="nome" name="nome" type="text" maxlength="20" autocomplete="nickname" required>
+                <button class="botao" type="submit">Entrar</button>
+            </form>
+            <p class="ajuda">Sem nome você ainda pode jogar contra o bot, mas as estatísticas ficam só neste navegador.</p>
+            {% endif %}
+            <p id="erro-entrar" class="erro" role="alert"></p>
+        </section>
+
+        {% if em_andamento %}
+        <section aria-labelledby="titulo-continuar" class="destaque">
+            <h2 id="titulo-continuar">Partida salva</h2>
+            <p>
+                {% if em_andamento.modo == "pvp" %}Pessoa contra pessoa{% else %}Contra o bot ({{ em_andamento.dificuldade }}){% endif %}
+                — placar {{ em_andamento.pares_jogador }} x {{ em_andamento.pares_bot }}.
+            </p>
+            <button type="button" class="botao" id="botao-continuar">Continuar partida</button>
+        </section>
+        {% endif %}
+
+        <section id="menu" aria-labelledby="titulo-bot">
+            <h2 id="titulo-bot">🤖 Nova partida contra o bot</h2>
             <p>Escolha a dificuldade do bot:</p>
             <div class="botoes">
-                <button class="botao" data-dificuldade="facil">Fácil</button>
-                <button class="botao" data-dificuldade="medio">Médio</button>
-                <button class="botao" data-dificuldade="dificil">Difícil</button>
+                <button type="button" class="botao" data-dificuldade="facil">Fácil</button>
+                <button type="button" class="botao" data-dificuldade="medio">Médio</button>
+                <button type="button" class="botao" data-dificuldade="dificil">Difícil</button>
             </div>
         </section>
 
-        <section>
-            <h2>Suas estatísticas</h2>
+        <section aria-labelledby="titulo-pvp">
+            <h2 id="titulo-pvp">🌐 Jogar online com outra pessoa</h2>
+            {% if jogador %}
+            <p>Crie uma sala e compartilhe o código com a outra pessoa, ou entre em uma sala usando o código recebido.</p>
+            <div class="botoes">
+                <button type="button" class="botao" id="botao-criar-sala">Criar sala online</button>
+            </div>
+            <form id="form-entrar-sala" class="linha">
+                <label for="codigo-sala">Código da sala:</label>
+                <input id="codigo-sala" name="codigo" type="text" maxlength="8" autocomplete="off" required>
+                <button class="botao" type="submit">Entrar na sala</button>
+            </form>
+            <p class="ajuda">Cada pessoa joga em seu próprio celular ou computador. A partida sincroniza automaticamente.</p>
+            {% else %}
+            <p class="ajuda">Entre com seu nome acima para criar ou entrar em uma sala online.</p>
+            {% endif %}
+            <p id="erro-sala" class="erro" role="alert"></p>
+        </section>
+
+        <section aria-labelledby="titulo-estat">
+            <h2 id="titulo-estat">Suas estatísticas</h2>
             <div class="estatisticas">
                 <div><strong>{{ estatisticas.total }}</strong><span>Partidas</span></div>
                 <div><strong>{{ estatisticas.vitorias }}</strong><span>Vitórias</span></div>
@@ -37,18 +89,54 @@
             </div>
         </section>
 
-        <section>
-            <h2>Últimas partidas</h2>
+        <section aria-labelledby="titulo-ranking">
+            <h2 id="titulo-ranking">🏆 Ranking</h2>
+            {% if ranking %}
+            <div class="rolagem">
+                <table>
+                    <caption class="so-leitor">Ranking dos jogadores: 3 pontos por vitória e 1 por empate</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Jogador</th>
+                            <th scope="col">Pontos</th>
+                            <th scope="col">Vitórias</th>
+                            <th scope="col">Partidas</th>
+                            <th scope="col">Melhor jogo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in ranking %}
+                        <tr{% if jogador and l.nome|lower == jogador.nome|lower %} class="eu"{% endif %}>
+                            <td>{{ l.posicao }}</td>
+                            <td>{{ l.nome }}</td>
+                            <td>{{ l.pontos }}</td>
+                            <td>{{ l.vitorias }}</td>
+                            <td>{{ l.partidas }}</td>
+                            <td>{{ l.melhor|default_if_none:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>Ainda não há partidas terminadas por jogadores com nome. Seja o primeiro!</p>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="titulo-hist">
+            <h2 id="titulo-hist">Últimas partidas</h2>
             {% if historico %}
             <div class="rolagem">
                 <table>
+                    <caption class="so-leitor">Últimas partidas terminadas</caption>
                     <thead>
                         <tr>
-                            <th>Data</th>
-                            <th>Dificuldade</th>
-                            <th>Resultado</th>
-                            <th>Placar</th>
-                            <th>Jogadas</th>
+                            <th scope="col">Data</th>
+                            <th scope="col">Contra</th>
+                            <th scope="col">Resultado</th>
+                            <th scope="col">Placar</th>
+                            <th scope="col">Jogadas</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -56,16 +144,22 @@
                         <tr>
                             <td>{{ p.criada_em|date:"d/m H:i" }}</td>
                             <td>
-                                {% if p.dificuldade == "facil" %}Fácil
-                                {% elif p.dificuldade == "medio" %}Médio
-                                {% else %}Difícil{% endif %}
+                                {% if p.modo == "pvp" %}
+                                {% if jogador and p.jogador2_id == jogador.pk %}{{ p.jogador.nome }}{% else %}{{ p.jogador2.nome }}{% endif %}
+                                {% elif p.dificuldade == "facil" %}🤖 Fácil
+                                {% elif p.dificuldade == "medio" %}🤖 Médio
+                                {% else %}🤖 Difícil{% endif %}
                             </td>
                             <td>
-                                {% if p.resultado == "vitoria" %}Vitória
-                                {% elif p.resultado == "derrota" %}Derrota
-                                {% else %}Empate{% endif %}
+                                {% if p.resultado == "empate" %}Empate
+                                {% elif p.modo == "pvp" and jogador and p.jogador2_id == jogador.pk %}
+                                {% if p.resultado == "vitoria" %}Derrota{% else %}Vitória{% endif %}
+                                {% elif p.resultado == "vitoria" %}Vitória
+                                {% else %}Derrota{% endif %}
                             </td>
-                            <td>{{ p.pares_jogador }} x {{ p.pares_bot }}</td>
+                            <td>
+                                {% if p.modo == "pvp" and jogador and p.jogador2_id == jogador.pk %}{{ p.pares_bot }} x {{ p.pares_jogador }}{% else %}{{ p.pares_jogador }} x {{ p.pares_bot }}{% endif %}
+                            </td>
                             <td>{{ p.jogadas }}</td>
                         </tr>
                         {% endfor %}
@@ -78,18 +172,26 @@
         </section>
         </div>
 
-        <section id="jogo" hidden>
+        <section id="jogo" hidden aria-label="Partida em andamento">
             <div class="placar">
-                <div>Você: <strong id="placar-jogador">0</strong></div>
-                <div>Bot: <strong id="placar-bot">0</strong></div>
+                <div id="lado-jogador"><span class="avatar" id="avatar-jogador" aria-hidden="true">🧑</span> <span id="nome-jogador">Você</span>: <strong id="placar-jogador">0</strong></div>
+                <div id="lado-bot"><span class="avatar" id="avatar-bot" aria-hidden="true">🤖</span> <span id="nome-bot">Bot</span>: <strong id="placar-bot">0</strong></div>
                 <div>Jogadas: <strong id="jogadas">0</strong></div>
             </div>
-            <p id="mensagem" class="mensagem"></p>
-            <div id="tabuleiro" class="tabuleiro"></div>
-            <button id="botao-fim" class="botao" hidden>Jogar de novo</button>
+            <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
+            <div id="tabuleiro" class="tabuleiro" role="group" aria-label="Tabuleiro com 24 cartas"></div>
+            <div class="botoes acoes">
+                <button id="botao-menu" class="botao secundario" type="button">Salvar e voltar ao menu</button>
+                <button id="botao-fim" class="botao" type="button" hidden>Jogar de novo</button>
+            </div>
         </section>
     </main>
     <script src="{% static 'jogo/jogo.js' %}"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("{% url 'service_worker' %}").catch(function () {});
+        }
+    </script>
 </body>
 
 </html>

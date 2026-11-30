@@ -112,3 +112,70 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--suave); 
 
 .carta.par-jogador { background: #dbeafe; border-color: #2563eb; }
 .carta.par-bot { background: #ffedd5; border-color: #ea580c; }
+
+/* ---------- identificação, modos e ranking ---------- */
+.linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.linha label { flex-basis: 100%; font-weight: 600; }
+.linha input {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px;
+  font-size: 1rem;
+  border: 2px solid #9ca3af;
+  border-radius: 8px;
+}
+.linha .botao { flex: 0 0 auto; }
+.ajuda { font-size: 0.85rem; color: #4b5563; margin-bottom: 0; }
+.erro { color: #b91c1c; font-weight: 600; min-height: 1.2em; margin-bottom: 0; }
+.destaque { border: 3px solid #f59e0b; }
+.botao.secundario { background: #374151; flex: 0 0 auto; }
+.acoes { margin-top: 12px; }
+tr.eu { background: #dcfce7; font-weight: 700; }
+
+/* ---------- placar com ícones (🧑 pessoa, 🤖 bot) ---------- */
+.placar > div { padding: 6px 10px; border-radius: 8px; border: 2px solid transparent; }
+.placar > div.ativo { border-color: var(--destaque); background: #dcfce7; }
+.avatar { font-size: 1.4rem; }
+
+/* Par formado: além da cor, mostra o ícone de quem fez o par. */
+.carta[data-dono]::after {
+  content: attr(data-dono);
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  font-size: 0.8rem;
+}
+.carta { position: relative; }
+
+/* ---------- acessibilidade ---------- */
+.pular {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  z-index: 10;
+}
+.pular:focus { left: 8px; }
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.carta:focus-visible { outline-color: #fbbf24; outline-offset: 3px; }
+
+@media (max-width: 480px) {
+  .tabuleiro { grid-template-columns: repeat(4, 1fr); }
+  .placar { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

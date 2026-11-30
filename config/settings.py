@@ -12,7 +12,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,11 +23,42 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "chave-so-para-desenvolvimento")
+# Em produção, DEBUG precisa ficar DESLIGADO: com DEBUG=True o Django mostra
+# páginas de erro com código, variáveis e configurações para qualquer visitante.
+# Por isso o padrão é False; para desenvolver localmente use DEBUG=True.
+DEBUG = os.environ.get("DEBUG", "False") == "True"
+# Rodando "python manage.py test": não exige as configurações de produção.
+TESTANDO = "test" in sys.argv
 
-DEBUG = os.environ.get("DEBUG", "True") == "True"
+# A SECRET_KEY assina sessões e cookies. Se ela vazar (ou for uma chave pública
+# conhecida), qualquer pessoa pode forjar sessões. Em produção ela vem de uma
+# variável de ambiente; sem ela o site se recusa a subir, em vez de usar uma
+# chave fraca em silêncio.
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG or TESTANDO:
+        SECRET_KEY = "chave-so-para-desenvolvimento"
+    else:
+        raise ImproperlyConfigured(
+            "Defina a variável de ambiente SECRET_KEY (ou DEBUG=True só no seu computador)."
+        )
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# O Render informa o endereço do site nesta variável.
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+
+# Quem entra pelo nome continua reconhecido por um ano neste navegador.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 365
+
+if not DEBUG and not TESTANDO:
+    # O Render termina o HTTPS e repassa o pedido ao Django por HTTP.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 
 # Application definition
@@ -116,14 +149,14 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
-CSRF_TRUSTED_ORIGINS = ["https://*.onrender.com"]
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+CSRF_TRUSTED_ORIGINS = ["https://*.onrender.com"]
+
+

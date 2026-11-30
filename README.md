@@ -1,6 +1,6 @@
 # 🧠 Memória Bot
 
-O **Memória Bot** é um jogo da memória desenvolvido com Django, JavaScript, HTML e CSS, no qual o jogador compete contra um bot. O projeto combina lógica de jogo, comunicação entre frontend e backend e testes automatizados.
+O **Memória Bot** é um jogo da memória desenvolvido com Django, JavaScript, HTML e CSS, com partidas contra um bot ou contra outra pessoa em dispositivos diferentes. O projeto combina lógica de jogo, comunicação entre frontend e backend e testes automatizados.
 
 🌐 **Jogue online:** https://memoria-bot.onrender.com
 
@@ -13,6 +13,15 @@ O **Memória Bot** é um jogo da memória desenvolvido com Django, JavaScript, H
 - Registro do estado da partida e das jogadas.
 - Comunicação entre o frontend e o backend por meio de endpoints.
 - Animações dos eventos do bot.
+- **Identificação só pelo nome** (sem senha): estatísticas e partidas ficam salvas no nome, em qualquer navegador.
+- **Multiplayer online:** crie uma sala, compartilhe o código e jogue em celulares ou computadores diferentes; o tabuleiro sincroniza automaticamente.
+- Partidas online usam atualização periódica do estado (polling HTTP), sem exigir Redis ou serviço adicional.
+- **Ranking** entre os jogadores (3 pontos por vitória, 1 por empate).
+- **Retomar partida salva** de onde parou.
+- Bot mais esperto: ao não conhecer a parceira, vira uma carta ainda desconhecida em vez de repetir uma já vista.
+- Ícones 🤖 (bot) e 🧑 (pessoa), placar com destaque da vez e ícone em cada par formado.
+- Acessibilidade: rótulos para leitor de tela, foco visível, navegação por teclado, tabuleiro responsivo e respeito a `prefers-reduced-motion`.
+- Instalável como app (PWA); veja `docs/GERAR_APK.md` para gerar o APK.
 - Testes automatizados para verificar o funcionamento da lógica do jogo.
 
 ## 🛠️ Tecnologias utilizadas
@@ -71,6 +80,10 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Abra `http://127.0.0.1:8000/` no navegador. Para testar o multiplayer, use dois navegadores/dispositivos: entre com nomes diferentes, crie uma sala em um deles e informe o código no outro. Em produção, a migração nova é aplicada pelo `build.sh` durante o deploy.
+
+**Observação:** o cadastro atual identifica jogadores apenas pelo nome, sem senha. O código da sala funciona como convite, mas não equivale a uma conta autenticada; não use nomes de outras pessoas.
+
 Acesse no navegador:
 
 http://127.0.0.1:8000/
@@ -108,3 +121,20 @@ O projeto foi desenvolvido para praticar conceitos de desenvolvimento web, inclu
 ---
 
 Desenvolvido como projeto de aprendizado em programação e desenvolvimento web.
+
+
+## 🔐 Configuração de produção (variáveis de ambiente)
+
+| Variável | Em produção | Localmente |
+|---|---|---|
+| `DEBUG` | não defina (padrão `False`) | `DEBUG=True` |
+| `SECRET_KEY` | **obrigatória**, longa e aleatória (o site não sobe sem ela) | opcional com `DEBUG=True` |
+| `DATABASE_URL` | URL do PostgreSQL (sem ela os dados ficam num SQLite que o Render apaga a cada deploy) | opcional (usa SQLite) |
+| `ALLOWED_HOSTS` | opcional no Render (usa `RENDER_EXTERNAL_HOSTNAME`) | padrão `localhost,127.0.0.1` |
+
+- **`DEBUG=True`** mostra páginas de erro detalhadas (código, variáveis, configurações) a qualquer visitante: nunca em produção.
+- **`SECRET_KEY`** assina sessões e cookies; se vazar, alguém pode forjar sessões. Gere uma com
+  `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`.
+
+Rodar localmente: `DEBUG=True python manage.py migrate && DEBUG=True python manage.py runserver`.
+Testes: `python manage.py test`.
